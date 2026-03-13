@@ -73,6 +73,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({ workbookRef }) => {
       const result = await excelApi.import(file);
       setSheets(result.sheets);
       setFileName(file.name.replace(/\.[^.]+$/, ""));
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      workbookRef.current?.updateSheet(result.sheets as any[]);
     } catch {
       alert("Failed to import file. Make sure the backend is running.");
     }
