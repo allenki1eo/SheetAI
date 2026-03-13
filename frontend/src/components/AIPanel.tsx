@@ -16,6 +16,7 @@ import {
   MessageSquare,
   Zap,
 } from "lucide-react";
+import type { WorkbookInstance } from "@fortune-sheet/react";
 import { useSpreadsheetStore } from "../store/useSpreadsheetStore";
 import { aiApi } from "../services/api";
 import { ModelSettings } from "./ModelSettings";
@@ -37,7 +38,11 @@ const PROVIDER_BADGE_COLORS: Record<string, string> = {
   openrouter: "bg-purple-400/30 text-purple-100",
 };
 
-export const AIPanel: React.FC = () => {
+interface AIPanelProps {
+  workbookRef: React.RefObject<WorkbookInstance | null>;
+}
+
+export const AIPanel: React.FC<AIPanelProps> = ({ workbookRef }) => {
   const {
     chatMessages, isLoading, sheets, activeSheet, apiHistory,
     addChatMessage, setApiHistory, setIsLoading, applyOperation,
@@ -76,6 +81,10 @@ export const AIPanel: React.FC = () => {
 
       if (result.operations?.length > 0) {
         result.operations.forEach((op: SpreadsheetOperation) => applyOperation(op));
+        // Sync updated data to the fortune-sheet Workbook instance
+        const updatedSheets = useSpreadsheetStore.getState().sheets;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        workbookRef.current?.updateSheet(updatedSheets as any[]);
       }
 
       const aiMsg: ChatMessage = {

@@ -21,7 +21,7 @@ function App() {
         <SpreadsheetView workbookRef={workbookRef} />
 
         {/* AI Panel */}
-        {isAIPanelOpen && <AIPanel />}
+        {isAIPanelOpen && <AIPanel workbookRef={workbookRef} />}
       </div>
 
       {/* Status Bar */}
