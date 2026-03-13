@@ -1,5 +1,5 @@
 import axios from "axios";
-import type { ApiChatResponse, SheetData } from "../types";
+import type { ApiChatResponse, ModelInfo, Provider, SheetData } from "../types";
 
 const api = axios.create({
   baseURL: "/api",
@@ -11,14 +11,32 @@ export const aiApi = {
     message: string,
     spreadsheetData: SheetData[],
     history: Array<{ role: string; content: string }>,
-    activeSheet: number
+    activeSheet: number,
+    provider: Provider = "anthropic",
+    model = "claude-sonnet-4-6",
+    anthropicKey = "",
+    openrouterKey = ""
   ): Promise<ApiChatResponse> => {
     const response = await api.post("/ai/chat", {
       message,
       spreadsheetData: summarizeSpreadsheetData(spreadsheetData, activeSheet),
       history,
       activeSheet,
+      provider,
+      model,
+      anthropicKey: anthropicKey || undefined,
+      openrouterKey: openrouterKey || undefined,
     });
+    return response.data;
+  },
+
+  getModels: async (): Promise<Record<string, ModelInfo[]>> => {
+    const response = await api.get("/ai/models");
+    return response.data;
+  },
+
+  getStatus: async (): Promise<{ anthropicConfigured: boolean; openrouterConfigured: boolean }> => {
+    const response = await api.get("/ai/status");
     return response.data;
   },
 };

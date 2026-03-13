@@ -52,15 +52,47 @@ export interface SpreadsheetOperation {
   params: Record<string, unknown>;
 }
 
+export type Provider = "anthropic" | "openrouter";
+
+export interface ModelInfo {
+  id: string;
+  name: string;
+  contextWindow: number;
+  inputCost: number;
+  outputCost: number;
+  supportsTools: boolean;
+}
+
+export interface MessageUsage {
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  estimatedCostUsd: number;
+  model: string;
+  provider: Provider;
+  modelName: string;
+  contextWindow: number;
+}
+
+export interface SessionUsage {
+  totalInputTokens: number;
+  totalOutputTokens: number;
+  totalTokens: number;
+  totalCostUsd: number;
+  messageCount: number;
+}
+
 export interface ChatMessage {
   role: "user" | "assistant";
   content: string;
   timestamp: number;
   operations?: SpreadsheetOperation[];
+  usage?: MessageUsage;
 }
 
 export interface ApiChatResponse {
   response: string;
   operations: SpreadsheetOperation[];
   updatedHistory: Array<{ role: string; content: string }>;
+  usage?: MessageUsage;
 }

@@ -1,5 +1,13 @@
 import { create } from "zustand";
-import type { SheetData, ChatMessage, SpreadsheetOperation } from "../types";
+import type { SheetData, ChatMessage, SpreadsheetOperation, Provider, MessageUsage, SessionUsage } from "../types";
+
+const EMPTY_SESSION_USAGE: SessionUsage = {
+  totalInputTokens: 0,
+  totalOutputTokens: 0,
+  totalTokens: 0,
+  totalCostUsd: 0,
+  messageCount: 0,
+};
 
 const DEFAULT_SHEET: SheetData = {
   name: "Sheet1",
@@ -40,6 +48,21 @@ interface SpreadsheetStore {
   setFileName: (name: string) => void;
   setIsDirty: (dirty: boolean) => void;
 
+  // AI model settings
+  selectedProvider: Provider;
+  selectedModel: string;
+  anthropicKey: string;
+  openrouterKey: string;
+  sessionUsage: SessionUsage;
+  lastMessageUsage: MessageUsage | null;
+
+  setSelectedProvider: (provider: Provider) => void;
+  setSelectedModel: (model: string) => void;
+  setAnthropicKey: (key: string) => void;
+  setOpenrouterKey: (key: string) => void;
+  addMessageUsage: (usage: MessageUsage) => void;
+  resetSessionUsage: () => void;
+
   applyOperation: (op: SpreadsheetOperation) => void;
 }
 
@@ -53,6 +76,14 @@ export const useSpreadsheetStore = create<SpreadsheetStore>((set, get) => ({
   selectedCell: null,
   fileName: "Untitled Spreadsheet",
   isDirty: false,
+
+  // AI model settings
+  selectedProvider: "anthropic" as Provider,
+  selectedModel: "claude-sonnet-4-6",
+  anthropicKey: "",
+  openrouterKey: "",
+  sessionUsage: { ...EMPTY_SESSION_USAGE },
+  lastMessageUsage: null,
 
   setSheets: (sheets) => set({ sheets, isDirty: false }),
   updateSheet: (index, sheet) =>
@@ -108,6 +139,26 @@ export const useSpreadsheetStore = create<SpreadsheetStore>((set, get) => ({
   setSelectedCell: (cell) => set({ selectedCell: cell }),
   setFileName: (name) => set({ fileName: name }),
   setIsDirty: (dirty) => set({ isDirty: dirty }),
+
+  setSelectedProvider: (provider) => set({ selectedProvider: provider }),
+  setSelectedModel: (model) => set({ selectedModel: model }),
+  setAnthropicKey: (key) => set({ anthropicKey: key }),
+  setOpenrouterKey: (key) => set({ openrouterKey: key }),
+
+  addMessageUsage: (usage) =>
+    set((state) => ({
+      lastMessageUsage: usage,
+      sessionUsage: {
+        totalInputTokens: state.sessionUsage.totalInputTokens + usage.inputTokens,
+        totalOutputTokens: state.sessionUsage.totalOutputTokens + usage.outputTokens,
+        totalTokens: state.sessionUsage.totalTokens + usage.totalTokens,
+        totalCostUsd: state.sessionUsage.totalCostUsd + usage.estimatedCostUsd,
+        messageCount: state.sessionUsage.messageCount + 1,
+      },
+    })),
+
+  resetSessionUsage: () =>
+    set({ sessionUsage: { ...EMPTY_SESSION_USAGE }, lastMessageUsage: null }),
 
   applyOperation: (op: SpreadsheetOperation) => {
     const { sheets, activeSheet } = get();
